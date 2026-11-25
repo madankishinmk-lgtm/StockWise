@@ -32,9 +32,9 @@ export function formatCurrency(
   }
 
   const {
-    locale = "en-US",
-    currency = "USD",
-    minimumFractionDigits = 2,
+    locale = "id-ID",
+    currency = "IDR",
+    minimumFractionDigits = 0,
     maximumFractionDigits = 2,
   } = options;
 
