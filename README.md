@@ -2,8 +2,8 @@
 
 **StockWise** is a web-based inventory, production, and sales management system for a simulated single-location bakery, built incrementally for the Information Systems Agile Project Management with DevOps (ISAPMD) university final project.
 
-> **Current Status:** Phase 1 — Project Foundation & UI Setup (Complete).
-> Not production-ready. Database tables, authentication, and business transactions are intentionally deferred to Phase 2+.
+> **Current Status:** Phase 2A — Supabase Database Foundation & Hardening (Implemented; pending final review and owner-approved hosted migration push).
+> Not production-ready. Application authentication flows, live CRUD pages, and production/sales execution are deferred to Phase 2B+.
 
 ---
 
@@ -15,11 +15,11 @@
 | Language | TypeScript 5 | Configured |
 | Styling | Tailwind CSS 4 | Configured |
 | Linting | ESLint 9 (`eslint-config-next`) | Configured |
-| Database | Supabase PostgreSQL | Planned (Phase 2) |
-| Authentication | Supabase Auth | Planned (Phase 2) |
+| Database | Supabase PostgreSQL (12-table schema, RLS, pgTAP tests) | Foundation Implemented (Phase 2A) |
+| Authentication | Supabase Auth | Planned (Phase 2B) |
 | Charts | Recharts | Planned (Phase 4) |
-| CI | GitHub Actions | Configured |
-| Hosting | Vercel | Planned (Phase 2+) |
+| CI | GitHub Actions | Configured & Verified |
+| Hosting | Vercel | Planned (Phase 5) |
 
 ---
 
@@ -119,6 +119,21 @@ If a CI check fails on a branch or pull request:
 
 ---
 
+## Database Foundation (Phase 2A)
+
+StockWise uses a version-controlled Supabase PostgreSQL schema (`supabase/migrations/`) built around a single-location bakery production-based inventory model in Indonesian Rupiah (**IDR**):
+
+- **12 Application Tables:** `profiles`, `ingredients`, `products`, `recipe_items`, `ingredient_stock_balances`, `product_stock_balances`, `ingredient_movements`, `product_movements`, `production_batches`, `production_consumptions`, `sales`, `sale_items`.
+- **Defense-in-Depth Security & Hardening:** Explicit `REVOKE ALL` baseline, RLS enabled on all 12 tables, non-recursive `SECURITY DEFINER` role helpers, column-level revocation on financial/costing columns, `security_invoker = true` operational views, owner-only financial accessor functions, `base_unit` immutability guard, explicit finite numeric checks (`NaN`/`Infinity` rejected), NULL-safe movement reference matrices, historical transaction immutability triggers, and least-privilege `service_role` hardening.
+- **Database Tests, Local Ports & Local Seed:** 188 automated pgTAP assertions in `supabase/tests/`, local Supabase configured on ports `55320`–`55329` (avoiding Windows reserved port conflicts), and optional idempotent local master-data seed in `supabase/seed.sql` (zero stock balances; never applied automatically to hosted Supabase).
+- **Documentation:**
+  - [Entity Relationship Diagram](docs/database/ERD.md)
+  - [Data Dictionary & Costing Rules](docs/database/DATA_DICTIONARY.md)
+  - [Database Security Architecture](docs/database/DATABASE_SECURITY.md)
+  - [Migration, Testing & Type Generation Guide](docs/database/MIGRATION_GUIDE.md)
+
+---
+
 ## Project Structure
 
 ```text
@@ -127,7 +142,17 @@ StockWise/
 │   └── workflows/
 │       └── ci.yml                      # GitHub Actions CI workflow
 ├── docs/
-│   └── PROJECT_SPEC.md                 # Full functional & technical specification
+│   ├── PROJECT_SPEC.md                 # Full functional & technical specification
+│   └── database/
+│       ├── ERD.md                      # Mermaid ERD (12 tables + auth.users)
+│       ├── DATA_DICTIONARY.md          # Complete column & precision reference
+│       ├── DATABASE_SECURITY.md        # Role matrix, RLS, grants, column protection
+│       └── MIGRATION_GUIDE.md          # Local & remote Supabase CLI workflows
+├── supabase/
+│   ├── config.jsonc                    # Local Supabase CLI v3 configuration
+│   ├── migrations/                     # Version-controlled PostgreSQL migrations
+│   ├── tests/                          # pgTAP schema, constraint & RLS test suites
+│   └── seed.sql                        # Optional fictional local master-data seed
 ├── public/                             # Static assets
 ├── src/
 │   ├── app/                            # Next.js App Router
@@ -159,7 +184,8 @@ StockWise/
 │   ├── services/
 │   │   └── index.ts                    # Service layer result contracts (Phase 2+)
 │   └── types/
-│       └── index.ts                    # Domain & UI TypeScript types
+│       ├── database.ts                 # Supabase CLI-generated DB types (local Postgres)
+│       └── index.ts                    # Domain & UI TypeScript types (DecimalString)
 ├── tests/
 │   └── README.md                       # Planned test layout for Phase 2+
 ├── .env.example                        # Placeholder Supabase environment variables
@@ -178,7 +204,9 @@ StockWise/
 | Phase | Scope | Status |
 |---|---|---|
 | **Phase 1** | Project foundation, responsive UI shell, 8 routes, dashboard preview, documentation | Complete |
-| **Phase 2** | Supabase schema, authentication, server-side RBAC, user/ingredient/product/recipe management | Pending |
+| **CI Foundation** | GitHub Actions CI workflow (`typegen`, `tsc`, `lint`, `build`) | Complete |
+| **Phase 2A** | Supabase PostgreSQL 12-table schema, hardening, RLS, grants, 188 pgTAP assertions, seed, DB docs | Implemented & Hardened (Pending Hosted Push) |
+| **Phase 2B** | Supabase Auth, server-side RBAC, user/ingredient/product/recipe management | Pending |
 | **Phase 3** | Atomic production recording & sales/POS transactions | Pending |
 | **Phase 4** | Live dashboard metrics & Recharts financial/stock reports | Pending |
 | **Phase 5** | Automated testing, CI/CD refinements, deployment | Pending |

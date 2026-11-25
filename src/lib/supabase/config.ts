@@ -1,8 +1,11 @@
 /**
- * StockWise — Supabase Configuration Scaffolding (Phase 2)
+ * StockWise — Supabase Configuration Scaffolding (Phase 2A)
  *
- * No database tables, queries, or authentication clients are initialized in Phase 1.
- * This module defines the expected environment variable contract for Phase 2+.
+ * Phase 2A establishes the PostgreSQL schema, migrations, RLS policies, and
+ * typed database contracts (`src/types/database.ts`).
+ *
+ * Browser/server Supabase authentication clients and session management are
+ * intentionally deferred to Phase 2B.
  */
 
 export interface SupabaseEnvConfig {
