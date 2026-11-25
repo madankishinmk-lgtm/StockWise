@@ -18,7 +18,7 @@
 | Database | Supabase PostgreSQL | Planned (Phase 2) |
 | Authentication | Supabase Auth | Planned (Phase 2) |
 | Charts | Recharts | Planned (Phase 4) |
-| CI | GitHub Actions | Planned (Phase 2) |
+| CI | GitHub Actions | Configured |
 | Hosting | Vercel | Planned (Phase 2+) |
 
 ---
@@ -27,7 +27,7 @@
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 20.9+ (Node.js 22 LTS recommended; matches CI)
 - npm 10+
 
 ### Setup Steps
@@ -53,6 +53,9 @@ cp .env.example .env.local
 # Start the local development server
 npm run dev
 
+# Generate Next.js route types
+npx next typegen
+
 # Run TypeScript type checking
 npx tsc --noEmit
 
@@ -67,10 +70,62 @@ Open [http://localhost:3000](http://localhost:3000) in your browser; the root ro
 
 ---
 
+## Continuous Integration
+
+StockWise uses GitHub Actions (`.github/workflows/ci.yml`) to verify type safety, linting, and production build integrity before changes are merged.
+
+### Purpose & Triggers
+
+The **CI** workflow automatically runs on:
+
+- Pushes to `main` and `develop`
+- Pull requests targeting `main` and `develop`
+- Manual execution via **workflow_dispatch** in the GitHub Actions tab
+
+Superseded runs for the same branch or pull request are automatically canceled via workflow concurrency control, and the workflow runs with minimal `contents: read` permissions without requiring Supabase credentials or deployment secrets.
+
+### Automated Validation Steps
+
+Each run executes on `ubuntu-latest` with **Node.js 22 LTS** and npm dependency caching (`package-lock.json`):
+
+1. **Install dependencies:** `npm ci`
+2. **Generate Next.js route types:** `npx next typegen`
+3. **Validate TypeScript types:** `npx tsc --noEmit`
+4. **Run ESLint:** `npm run lint`
+5. **Build production bundle:** `npm run build`
+
+Any failing step fails the workflow automatically. Future phases will extend this pipeline with Vitest unit tests, integration tests, Supabase database validation, security checks, and separate deployment workflows.
+
+### Branching Strategy & Pull Request Process
+
+- **`main`**: Stable branch containing verified, release-ready milestones.
+- **`develop`**: Integration branch where completed feature, fix, and infrastructure branches are merged first.
+- **Task branches** (e.g., `ci/github-actions`, `feat/...`, `fix/...`): Short-lived branches created for focused work.
+
+Before merging a pull request into `develop` or `main`:
+
+1. Open a pull request describing the scope of changes and verification performed.
+2. Wait for the GitHub Actions **CI** workflow to run and pass on the latest commit.
+3. Review the diff and resolve all review comments before merging.
+
+### Handling Failed CI Checks
+
+If a CI check fails on a branch or pull request:
+
+1. Open the failed job in the GitHub Actions tab and inspect the failing step logs.
+2. Reproduce the issue locally using the same sequence (`npm ci`, `npx next typegen`, `npx tsc --noEmit`, `npm run lint`, `npm run build`).
+3. Fix the underlying issue — do not suppress lint rules, weaken TypeScript checks, or bypass validation steps.
+4. Commit and push the fix to the branch; GitHub Actions will cancel any superseded run and re-validate the updated commit.
+
+---
+
 ## Project Structure
 
 ```text
 StockWise/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                      # GitHub Actions CI workflow
 ├── docs/
 │   └── PROJECT_SPEC.md                 # Full functional & technical specification
 ├── public/                             # Static assets
