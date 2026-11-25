@@ -1,8 +1,8 @@
 # StockWise — Project Specification
 
-**Version:** 1.0 (Phase 1)
+**Version:** 1.1 (Phase 2A — Database Foundation)
 **Course:** Information Systems Agile Project Management with DevOps (ISAPMD)
-**Type:** University Final Project — Simulated Single-Location Bakery System
+**Type:** University Final Project — Simulated Single-Location Bakery System (Currency: Indonesian Rupiah / IDR)
 
 ---
 
@@ -41,7 +41,7 @@ The project is developed incrementally following Agile Scrum and DevOps practice
 | **Dashboard** | `/dashboard` | Operational overview: revenue, estimated gross profit, low-stock alerts, finished-product stock, recent transactions | Preview in Phase 1; Live in Phase 4 |
 | **Ingredients** | `/ingredients` | Raw ingredient catalog, stock replenishment, reorder thresholds, low-stock monitoring | Phase 2 |
 | **Products** | `/products` | Finished bakery product catalog, selling prices, finished-product inventory visibility | Phase 2 |
-| **Recipes** | `/recipes` | Product-to-ingredient formulas and batch yields | Phase 2 |
+| **Recipes** | `/recipes` | Per-unit product-to-ingredient formulas (`recipe_items` in canonical base units `g`, `ml`, `pcs`) | Phase 2A (Schema) / Phase 2B (UI) |
 | **Production** | `/production` | Production batch recording with atomic ingredient deduction and finished-product stock increment | Phase 3 |
 | **Sales / POS** | `/sales` | Point-of-sale transaction recording and authorized sales history | Phase 3 |
 | **Reports** | `/reports` | Revenue, COGS, estimated gross profit reporting, and stock movement history | Phase 4 |
@@ -56,11 +56,11 @@ The project is developed incrementally following Agile Scrum and DevOps practice
 | Framework | Next.js 16 (App Router) | Full-stack React architecture, Server Components, routing |
 | Language | TypeScript 5 | End-to-end static type safety |
 | Styling | Tailwind CSS 4 | Responsive utility-first styling and design tokens |
-| Database | Supabase PostgreSQL | Relational persistence, atomic transactions, Row Level Security *(Phase 2)* |
-| Authentication | Supabase Authentication | Session management and identity verification *(Phase 2)* |
+| Database | Supabase PostgreSQL | Relational persistence, 12-table schema, weighted-average costing, Row Level Security *(Phase 2A)* |
+| Authentication | Supabase Authentication | Session management and identity verification *(Phase 2B)* |
 | Reporting Charts | Recharts | Financial and inventory visualizations *(Phase 4)* |
-| CI | GitHub Actions | Automated lint, type-check, and build verification *(Phase 2+)* |
-| Deployment | Vercel | Hosting and preview environments *(Phase 2+)* |
+| CI | GitHub Actions | Automated typegen, type-check, lint, and build verification *(Configured)* |
+| Deployment | Vercel | Hosting and preview environments *(Phase 5)* |
 
 ---
 
@@ -107,8 +107,8 @@ Before implementing authentication and database features in Phase 2, the followi
 2. **Server-Verified Sessions:** Protected routes, Server Actions, and Route Handlers must verify the authenticated user on the server (e.g., via Supabase server-side user verification) rather than trusting client-side state or cookies alone.
 3. **Defense-in-Depth RBAC:** Role-based access control must be enforced on the server (route guards / Server Actions) and in Supabase PostgreSQL Row Level Security (RLS) policies — never relying solely on hidden sidebar links.
 4. **Owner-Only Financial Data Isolation:** Production Staff and Cashiers must never receive Owner-only financial metrics (Revenue, recorded COGS, Estimated Gross Profit) in page renders, RSC payloads, or API responses — including on `/dashboard`, where financial KPI cards must be server-gated to the `owner` role.
-5. **Safe PostgreSQL `NUMERIC` Handling:** Monetary amounts and stock quantities stored as PostgreSQL `NUMERIC` must not undergo unsafe IEEE-754 floating-point arithmetic; domain types use `DecimalValue` (`string | number`) so exact decimal math or database-side calculations can be used in Phase 2/3.
-6. **Atomic Transactions & Idempotency:** Production batch recording and sales/POS transactions must run inside atomic PostgreSQL transactions (e.g., transactional RPC functions with row-level locking) and enforce idempotency / duplicate-submission protection.
+5. **Safe PostgreSQL `NUMERIC` & IDR Handling:** Monetary amounts (IDR `NUMERIC(16,2)`), weighted-average unit costs (`NUMERIC(16,4)`), and raw ingredient quantities (`NUMERIC(14,3)` in canonical `g`/`ml`/`pcs` base units) must never undergo unsafe IEEE-754 floating-point arithmetic, and all 28 PostgreSQL `NUMERIC` columns explicitly reject `'NaN'`, `'Infinity'`, and `'-Infinity'`. Finished products use indivisible `INTEGER` quantities. While Supabase CLI-generated database types (`src/types/database.ts`) accurately type PostgREST JSON numbers as `number`, authoritative financial calculations run strictly inside PostgreSQL using `NUMERIC`, and future Phase 3–4 financial RPCs will project exact base-10 decimal strings (`text` / `DecimalString`) so precision is never lost to JavaScript number parsing.
+6. **Atomic Transactions, Immutability & Idempotency:** Production batch recording (`confirm_production`) and sales/POS transactions (`complete_sale`) must run inside atomic PostgreSQL `SECURITY DEFINER` RPCs with deterministic row-level locking (`FOR UPDATE`), `idempotency_key` deduplication, cross-table polymorphic reference validation, weighted-average costing, zero-stock-zero-value residual absorption, and rollback on failure. All 6 historical ledger/transaction tables enforce `BEFORE UPDATE OR DELETE` immutability triggers, `ingredients.base_unit` is locked once operational dependencies exist, and `service_role` has unnecessary `TRUNCATE`/destructive privileges revoked.
 
 ---
 
@@ -136,8 +136,10 @@ Before implementing authentication and database features in Phase 2, the followi
 
 | Phase | Planned Deliverables |
 |---|---|
-| **Phase 1 (Current)** | Next.js project foundation, maintainable folder structure, responsive dashboard shell, 8 working navigation routes, dashboard preview with honest empty states, documentation, build/lint verification. |
-| **Phase 2** | Supabase PostgreSQL schema & migrations, Supabase Auth, server-side RBAC, User Management, Ingredients CRUD & replenishment, Products & Recipes CRUD, GitHub Actions CI. |
+| **Phase 1** | Next.js project foundation, maintainable folder structure, responsive dashboard shell, 8 working navigation routes, dashboard preview with honest empty states, documentation, build/lint verification. |
+| **CI Foundation** | GitHub Actions CI pipeline (`npm ci`, `next typegen`, `tsc --noEmit`, `lint`, `build`) verified on GitHub and merged into `develop`. |
+| **Phase 2A (Current)** | Supabase CLI setup, version-controlled 12-table PostgreSQL schema, weighted-average costing & IDR precision design, RLS policies, explicit least-privilege & column-level grants, operational views, owner-only financial functions, optional local seed, pgTAP test suites, interim TypeScript database contract, and database documentation (`docs/database/`). |
+| **Phase 2B** | Supabase Auth integration, server-verified sessions, Next.js 16 `proxy.ts`, server-side RBAC route guards, staff provisioning, and Ingredients/Products/Recipes CRUD. |
 | **Phase 3** | Atomic Production batch recording, atomic Sales / POS transactions, stock movement ledger, concurrency & duplicate-submission safeguards. |
 | **Phase 4** | Live Dashboard metrics, Recharts financial & inventory reports (Revenue, COGS, Estimated Gross Profit), low-stock monitoring refinements. |
 | **Phase 5** | Automated test coverage, security hardening, accessibility review, and Vercel deployment preparation. |
@@ -146,19 +148,19 @@ Before implementing authentication and database features in Phase 2, the followi
 
 ## 9. Current Implementation Status
 
-### Completed (Phase 1)
+### Completed (Phase 1, CI Foundation & Phase 2A Database Foundation)
 - Next.js 16 (App Router) initialized with TypeScript, Tailwind CSS 4, ESLint, and `src/` directory.
 - Maintainable directory structure covering routes, layout components, reusable UI components, types, and future-ready scaffolding for Supabase config, service contracts, validation helpers, and tests.
 - Responsive SaaS dashboard shell (`DashboardShell`, `Sidebar`, `Header`) with warm off-white surface palette, dark charcoal text, amber accents, keyboard focus indicators, and skip-to-content link.
 - Working navigation across all 8 modules with zero broken links: `/dashboard`, `/ingredients`, `/products`, `/recipes`, `/production`, `/sales`, `/reports`, `/users`.
 - Consistent UI state primitives: `LoadingState`, `EmptyState`, `UnavailableState`, `PlaceholderBanner`, `StatCard`, `SectionCard`, `Badge`, `PageHeader`, plus route-level `loading.tsx` and `not-found.tsx`.
 - Dashboard preview containing clearly labeled placeholder cards and empty-state sections (Revenue, Estimated Gross Profit, Low-Stock Ingredients, Finished-Product Stock, Recent Transactions) without fabricated performance data.
-- Project documentation (`docs/PROJECT_SPEC.md`, `README.md`, `.env.example`, `tests/README.md`) and `.gitignore` protecting secret `.env*` files while allowing `.env.example`.
+- GitHub Actions CI workflow (`.github/workflows/ci.yml`) verified and merged into `develop`.
+- Phase 2A Supabase PostgreSQL foundation implemented and hardened in `supabase/`: 4 version-controlled migrations defining exactly 12 application tables, explicit finite numeric constraints, `base_unit` dependency protection, NULL-safe movement reference matrices, immutability triggers on all 6 historical tables, RLS on all 12 tables, column-level financial protection, `security_invoker = true` operational views, owner-only financial functions, `service_role` least-privilege hardening, optional local `seed.sql`, 188 pgTAP assertions (`supabase/tests/`), CLI-generated `src/types/database.ts`, domain contracts (`src/types/index.ts`), and full database documentation (`docs/database/`).
 
-### Intentionally Not Implemented Yet
-- Supabase database tables, migrations, or live queries.
-- Authentication login/logout flows or live session checks.
-- CRUD operations, production batches, or sales transactions.
-- Recharts financial visualizations.
-- Automated test runner / test suite execution.
-- GitHub Actions workflows or Vercel deployment.
+### Intentionally Not Implemented Yet (Phase 2B+)
+- Owner-approved hosted Supabase migration push (remote database untouched).
+- Authentication login/logout flows, live session checks, or Next.js `proxy.ts`.
+- CRUD operations, production execution (`confirm_production`), or sales execution (`complete_sale`).
+- Recharts financial visualizations or live dashboard metrics.
+- Automated Vitest application test runner or Vercel deployment.
