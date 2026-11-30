@@ -1,6 +1,6 @@
 # StockWise — Project Specification
 
-**Version:** 1.1 (Phase 2A — Database Foundation)
+**Version:** 1.2 (Phase 2B — Authentication & Role-Based Access Control)
 **Course:** Information Systems Agile Project Management with DevOps (ISAPMD)
 **Type:** University Final Project — Simulated Single-Location Bakery System (Currency: Indonesian Rupiah / IDR)
 
@@ -57,7 +57,7 @@ The project is developed incrementally following Agile Scrum and DevOps practice
 | Language | TypeScript 5 | End-to-end static type safety |
 | Styling | Tailwind CSS 4 | Responsive utility-first styling and design tokens |
 | Database | Supabase PostgreSQL | Relational persistence, 12-table schema, weighted-average costing, Row Level Security *(Phase 2A)* |
-| Authentication | Supabase Authentication | Session management and identity verification *(Phase 2B)* |
+| Authentication | Supabase Authentication (`@supabase/ssr`) | Server-verified cookie sessions, Next.js 16 `proxy.ts`, server-side RBAC *(Phase 2B)* |
 | Reporting Charts | Recharts | Financial and inventory visualizations *(Phase 4)* |
 | CI | GitHub Actions | Automated typegen, type-check, lint, and build verification *(Configured)* |
 | Deployment | Vercel | Hosting and preview environments *(Phase 5)* |
@@ -138,8 +138,8 @@ Before implementing authentication and database features in Phase 2, the followi
 |---|---|
 | **Phase 1** | Next.js project foundation, maintainable folder structure, responsive dashboard shell, 8 working navigation routes, dashboard preview with honest empty states, documentation, build/lint verification. |
 | **CI Foundation** | GitHub Actions CI pipeline (`npm ci`, `next typegen`, `tsc --noEmit`, `lint`, `build`) verified on GitHub and merged into `develop`. |
-| **Phase 2A (Current)** | Supabase CLI setup, version-controlled 12-table PostgreSQL schema, weighted-average costing & IDR precision design, RLS policies, explicit least-privilege & column-level grants, operational views, owner-only financial functions, optional local seed, pgTAP test suites, interim TypeScript database contract, and database documentation (`docs/database/`). |
-| **Phase 2B** | Supabase Auth integration, server-verified sessions, Next.js 16 `proxy.ts`, server-side RBAC route guards, staff provisioning, and Ingredients/Products/Recipes CRUD. |
+| **Phase 2A** | Supabase CLI setup, 5 version-controlled migrations, 12-table PostgreSQL schema, weighted-average costing & IDR precision, RLS policies, explicit grants, column-level financial protection, 271 pgTAP tests, hosted migration sync, and database documentation (`docs/database/`). |
+| **Phase 2B (Current)** | Supabase Auth (`@supabase/ssr`), Next.js 16 `proxy.ts` session refresh, `<Suspense>`-compatible server-verified auth & active-profile guards, centralized RBAC, `/login` and `/access-unavailable` routes, role-aware shell and dashboard placeholders, Vitest unit/mocked/integration test suites, CI test integration, and authentication documentation (`docs/authentication/`). |
 | **Phase 3** | Atomic Production batch recording, atomic Sales / POS transactions, stock movement ledger, concurrency & duplicate-submission safeguards. |
 | **Phase 4** | Live Dashboard metrics, Recharts financial & inventory reports (Revenue, COGS, Estimated Gross Profit), low-stock monitoring refinements. |
 | **Phase 5** | Automated test coverage, security hardening, accessibility review, and Vercel deployment preparation. |
@@ -148,19 +148,19 @@ Before implementing authentication and database features in Phase 2, the followi
 
 ## 9. Current Implementation Status
 
-### Completed (Phase 1, CI Foundation & Phase 2A Database Foundation)
+### Completed (Phase 1, CI Foundation, Phase 2A & Phase 2B)
 - Next.js 16 (App Router) initialized with TypeScript, Tailwind CSS 4, ESLint, and `src/` directory.
-- Maintainable directory structure covering routes, layout components, reusable UI components, types, and future-ready scaffolding for Supabase config, service contracts, validation helpers, and tests.
+- Maintainable directory structure covering routes, layout components, reusable UI components, types, and future-ready scaffolding for Supabase clients, auth/RBAC guards, service contracts, validation helpers, and tests.
 - Responsive SaaS dashboard shell (`DashboardShell`, `Sidebar`, `Header`) with warm off-white surface palette, dark charcoal text, amber accents, keyboard focus indicators, and skip-to-content link.
-- Working navigation across all 8 modules with zero broken links: `/dashboard`, `/ingredients`, `/products`, `/recipes`, `/production`, `/sales`, `/reports`, `/users`.
-- Consistent UI state primitives: `LoadingState`, `EmptyState`, `UnavailableState`, `PlaceholderBanner`, `StatCard`, `SectionCard`, `Badge`, `PageHeader`, plus route-level `loading.tsx` and `not-found.tsx`.
-- Dashboard preview containing clearly labeled placeholder cards and empty-state sections (Revenue, Estimated Gross Profit, Low-Stock Ingredients, Finished-Product Stock, Recent Transactions) without fabricated performance data.
-- GitHub Actions CI workflow (`.github/workflows/ci.yml`) verified and merged into `develop`.
-- Phase 2A Supabase PostgreSQL foundation implemented and hardened in `supabase/`: 4 version-controlled migrations defining exactly 12 application tables, explicit finite numeric constraints, `base_unit` dependency protection, NULL-safe movement reference matrices, immutability triggers on all 6 historical tables, RLS on all 12 tables, column-level financial protection, `security_invoker = true` operational views, owner-only financial functions, `service_role` least-privilege hardening, optional local `seed.sql`, 188 pgTAP assertions (`supabase/tests/`), CLI-generated `src/types/database.ts`, domain contracts (`src/types/index.ts`), and full database documentation (`docs/database/`).
+- Working role-gated navigation across all 8 modules with zero broken links: `/dashboard`, `/ingredients`, `/products`, `/recipes`, `/production`, `/sales`, `/reports`, `/users`.
+- Consistent UI state primitives: `LoadingState`, `EmptyState`, `UnavailableState`, `PlaceholderBanner`, `StatCard`, `SectionCard`, `Badge`, `PageHeader`, `AccessDeniedState`, plus route-level `loading.tsx` and `not-found.tsx`.
+- GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `npm ci`, `npx next typegen`, `npx tsc --noEmit`, `npm run lint`, `npm test`, and `npm run build` without private Supabase credentials.
+- Phase 2A Supabase PostgreSQL foundation implemented, hardened, and synchronized to hosted Supabase: 5 version-controlled migrations defining 12 application tables, explicit finite numeric constraints, `base_unit` protection, NULL-safe movement references, immutability triggers on all 6 historical tables, RLS on all 12 tables, column-level financial protection, `security_invoker = true` operational views, owner-only financial functions, `service_role` hardening, 271 pgTAP assertions, CLI-generated `src/types/database.ts`, and `docs/database/`.
+- Phase 2B Authentication & RBAC implemented: separated Supabase SSR clients (`config.ts`, `browser.ts`, `server.ts`, `proxy.ts`), Next.js 16 `src/proxy.ts`, `<Suspense>`-compatible server auth & active-profile guards (`src/lib/auth/`), `/login` and `/access-unavailable` routes, Server Actions (`signInAction`, `signOutAction`), role-filtered sidebar, authenticated header with sign-out, role-scoped dashboard placeholders, Vitest unit/mocked/integration test suites, and `docs/authentication/`.
 
-### Intentionally Not Implemented Yet (Phase 2B+)
-- Owner-approved hosted Supabase migration push (remote database untouched).
-- Authentication login/logout flows, live session checks, or Next.js `proxy.ts`.
-- CRUD operations, production execution (`confirm_production`), or sales execution (`complete_sale`).
-- Recharts financial visualizations or live dashboard metrics.
-- Automated Vitest application test runner or Vercel deployment.
+### Intentionally Not Implemented Yet (Phase 3+)
+- Ingredients, Products, Recipes, and Staff Management CRUD UI/operations.
+- Atomic production batch recording (`confirm_production`) and sales/POS transactions (`complete_sale`).
+- Live dashboard metrics and Recharts financial visualizations.
+- Password recovery, MFA, social login, or public registration.
+- Vercel production deployment.
