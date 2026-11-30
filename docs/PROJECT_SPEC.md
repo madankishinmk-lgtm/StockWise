@@ -1,6 +1,6 @@
 # StockWise — Project Specification
 
-**Version:** 1.2 (Phase 2B — Authentication & Role-Based Access Control)
+**Version:** 1.3 (Phase 3A — Ingredient Management CRUD)
 **Course:** Information Systems Agile Project Management with DevOps (ISAPMD)
 **Type:** University Final Project — Simulated Single-Location Bakery System (Currency: Indonesian Rupiah / IDR)
 
@@ -139,8 +139,9 @@ Before implementing authentication and database features in Phase 2, the followi
 | **Phase 1** | Next.js project foundation, maintainable folder structure, responsive dashboard shell, 8 working navigation routes, dashboard preview with honest empty states, documentation, build/lint verification. |
 | **CI Foundation** | GitHub Actions CI pipeline (`npm ci`, `next typegen`, `tsc --noEmit`, `lint`, `build`) verified on GitHub and merged into `develop`. |
 | **Phase 2A** | Supabase CLI setup, 5 version-controlled migrations, 12-table PostgreSQL schema, weighted-average costing & IDR precision, RLS policies, explicit grants, column-level financial protection, 271 pgTAP tests, hosted migration sync, and database documentation (`docs/database/`). |
-| **Phase 2B (Current)** | Supabase Auth (`@supabase/ssr`), Next.js 16 `proxy.ts` session refresh, `<Suspense>`-compatible server-verified auth & active-profile guards, centralized RBAC, `/login` and `/access-unavailable` routes, role-aware shell and dashboard placeholders, Vitest unit/mocked/integration test suites, CI test integration, and authentication documentation (`docs/authentication/`). |
-| **Phase 3** | Atomic Production batch recording, atomic Sales / POS transactions, stock movement ledger, concurrency & duplicate-submission safeguards. |
+| **Phase 2B** | Supabase Auth (`@supabase/ssr`), Next.js 16 `proxy.ts` session refresh, `<Suspense>`-compatible server-verified auth & active-profile guards, centralized RBAC, `/login` and `/access-unavailable` routes, role-aware shell and dashboard placeholders, Vitest unit/mocked/integration test suites, CI test integration, and authentication documentation (`docs/authentication/`). |
+| **Phase 3A (Current)** | Ingredient Management master data CRUD (`/ingredients`): live listing joined with operational stock quantities (`v_ingredient_stock_quantities`), search by name/code, status & base-unit filtering, Owner create/edit/soft-deactivate/reactivate with server-side validation and RLS enforcement, Production Staff read-only view, Cashier access denial, unit & server-boundary tests, and ingredient documentation (`docs/ingredients/`). |
+| **Phase 3B+** | Stock intake/adjustment, Product & Recipe CRUD, Atomic Production batch recording, atomic Sales / POS transactions, stock movement ledger, concurrency & duplicate-submission safeguards. |
 | **Phase 4** | Live Dashboard metrics, Recharts financial & inventory reports (Revenue, COGS, Estimated Gross Profit), low-stock monitoring refinements. |
 | **Phase 5** | Automated test coverage, security hardening, accessibility review, and Vercel deployment preparation. |
 
@@ -148,7 +149,7 @@ Before implementing authentication and database features in Phase 2, the followi
 
 ## 9. Current Implementation Status
 
-### Completed (Phase 1, CI Foundation, Phase 2A & Phase 2B)
+### Completed (Phase 1, CI Foundation, Phase 2A, Phase 2B & Phase 3A)
 - Next.js 16 (App Router) initialized with TypeScript, Tailwind CSS 4, ESLint, and `src/` directory.
 - Maintainable directory structure covering routes, layout components, reusable UI components, types, and future-ready scaffolding for Supabase clients, auth/RBAC guards, service contracts, validation helpers, and tests.
 - Responsive SaaS dashboard shell (`DashboardShell`, `Sidebar`, `Header`) with warm off-white surface palette, dark charcoal text, amber accents, keyboard focus indicators, and skip-to-content link.
@@ -157,9 +158,11 @@ Before implementing authentication and database features in Phase 2, the followi
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `npm ci`, `npx next typegen`, `npx tsc --noEmit`, `npm run lint`, `npm test`, and `npm run build` without private Supabase credentials.
 - Phase 2A Supabase PostgreSQL foundation implemented, hardened, and synchronized to hosted Supabase: 5 version-controlled migrations defining 12 application tables, explicit finite numeric constraints, `base_unit` protection, NULL-safe movement references, immutability triggers on all 6 historical tables, RLS on all 12 tables, column-level financial protection, `security_invoker = true` operational views, owner-only financial functions, `service_role` hardening, 271 pgTAP assertions, CLI-generated `src/types/database.ts`, and `docs/database/`.
 - Phase 2B Authentication & RBAC implemented: separated Supabase SSR clients (`config.ts`, `browser.ts`, `server.ts`, `proxy.ts`), Next.js 16 `src/proxy.ts`, `<Suspense>`-compatible server auth & active-profile guards (`src/lib/auth/`), `/login` and `/access-unavailable` routes, Server Actions (`signInAction`, `signOutAction`), role-filtered sidebar, authenticated header with sign-out, role-scoped dashboard placeholders, Vitest unit/mocked/integration test suites, and `docs/authentication/`.
+- Phase 3A Ingredient Management CRUD implemented on `/ingredients`: server-gated listing (`listIngredients`) joining `public.ingredients` with operational `v_ingredient_stock_quantities`, client search & filtering (name/code, active/inactive status, canonical base unit `g`/`ml`/`pcs`), Owner create/update/soft-deactivate/reactivate via Server Actions (`src/app/actions/ingredients.ts`) and `src/services/ingredients.ts`, Production Staff read-only access, Cashier denial, accessible modals and confirmation dialogs, and unit/server-boundary tests.
 
-### Intentionally Not Implemented Yet (Phase 3+)
-- Ingredients, Products, Recipes, and Staff Management CRUD UI/operations.
+### Intentionally Not Implemented Yet (Phase 3B+)
+- Ingredient stock intake, stock adjustments, and stock movement history.
+- Products, Recipes, and Staff Management CRUD UI/operations.
 - Atomic production batch recording (`confirm_production`) and sales/POS transactions (`complete_sale`).
 - Live dashboard metrics and Recharts financial visualizations.
 - Password recovery, MFA, social login, or public registration.
