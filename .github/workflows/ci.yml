@@ -49,12 +49,14 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Run unit tests
+        run: npm test
+
       - name: Build production bundle
         run: npm run build
 
-  # Future CI extension points (Phase 2+):
-  # - unit-tests: Run Vitest unit test suites (tests/unit/)
-  # - integration-tests: Run integration test suites (tests/integration/)
-  # - supabase-validation: Validate PostgreSQL migrations and schema checks
+  # Future CI extension points (Phase 3+):
+  # - integration-tests: Run local-Supabase integration tests (npm run test:integration)
+  # - supabase-validation: Run ephemeral local Supabase migrations and pgTAP suites
   # - security-checks: Run dependency audits and static security analysis
   # Deployment pipelines should be defined in a separate workflow file (e.g., deploy.yml).

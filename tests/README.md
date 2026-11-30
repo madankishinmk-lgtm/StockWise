@@ -1,13 +1,25 @@
-# StockWise — Test Suite Plan (Phase 2+)
+# StockWise — Automated Test Suite Guide
 
-Automated test suites will be added alongside business logic in Phase 2 and beyond.
+StockWise uses **Vitest** for TypeScript application testing and **pgTAP** (`supabase/tests/`) for PostgreSQL database regression testing.
 
-## Planned Structure
+## Directory Layout
 
-- `tests/unit/` — Pure domain utilities, decimal math helpers, and validation rules.
-- `tests/integration/` — Server actions, atomic stock transactions, and role-based access enforcement.
-- `tests/e2e/` — Core operational flows (production recording, sales recording, low-stock alerts).
+- `tests/unit/` — Deterministic unit and mocked server-boundary tests executed by `npm test` (and in GitHub Actions CI without Supabase credentials).
+  - `rbac-and-validation.test.ts` — Pure unit tests for login validation, open-redirect sanitization, profile/status/role validation, RBAC route matrix, financial data gating, sidebar filtering, and env fail-closed behavior.
+  - `auth-server-and-actions.test.ts` — Mocked server-boundary tests for `signInAction`, `signOutAction`, `getAuthContext`, `requireActiveProfile`, `requireRouteAccess`, `assertAllowedRoles`, and `handleAuthProxy`.
+- `tests/integration/` — Local Docker Supabase integration tests executed manually via `npm run test:integration` (strictly limited to `127.0.0.1` / `localhost`).
+  - `supabase-auth-rbac.integration.test.ts` — End-to-end Supabase Auth + PostgreSQL RLS + `get_owner_sales()` verification using ephemeral fictional `*@stockwise.local.test` accounts cleaned up after each run.
+- `supabase/tests/` — PostgreSQL pgTAP regression suites executed via `npx supabase test db` (271 TAP assertions across 3 suites).
 
-## Current Status (Phase 1)
+## Commands
 
-No automated test runner or test cases are implemented yet. Verification in Phase 1 covers dependency installation, TypeScript type checking (`npx tsc --noEmit`), ESLint (`npm run lint`), and the Next.js production build (`npm run build`).
+```bash
+# Run deterministic unit & mocked server tests (CI command)
+npm test
+
+# Run local Supabase Auth + RLS integration tests (requires local Docker stack)
+npm run test:integration
+
+# Run PostgreSQL pgTAP database regression suites (requires local Docker stack)
+npx supabase test db
+```

@@ -1,23 +1,43 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
 import { PlaceholderBanner } from "@/components/ui/PlaceholderBanner";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UnavailableState } from "@/components/ui/UnavailableState";
-import type { Metadata } from "next";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
+import { requireRouteAccess } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Recipes" };
 
-export default function RecipesPage() {
+async function RecipesContent() {
+  const access = await requireRouteAccess("/recipes");
+
+  if (!access.authorized) {
+    return (
+      <AccessDeniedState userRole={access.user.role} resourceName="Recipes" />
+    );
+  }
+
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Recipes"
-        description="Define ingredient compositions and batch yields for each bakery product."
+        description="Define per-unit raw ingredient formulas for each finished bakery product."
       />
-      <PlaceholderBanner message="Recipe management will be implemented in Phase 2 once ingredients and products are established." />
+      <PlaceholderBanner message="Server-side RBAC is active. Recipe management will be implemented in the next operational phase." />
       <UnavailableState
-        phaseLabel="Planned — Phase 2"
+        phaseLabel="Planned — Next Phase"
         title="Recipe management is not active yet"
-        description="This module will link each bakery product to its required ingredient quantities and batch yields so production batches can atomically deduct raw ingredients."
+        description="This module will link each bakery product to its required per-unit raw ingredient quantities so production batches can atomically deduct raw ingredients."
       />
     </div>
+  );
+}
+
+export default function RecipesPage() {
+  return (
+    <Suspense fallback={<LoadingState />}>
+      <RecipesContent />
+    </Suspense>
   );
 }

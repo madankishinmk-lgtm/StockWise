@@ -5,14 +5,16 @@ import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { usePathname } from "next/navigation";
 import { allNavItems } from "@/lib/navigation";
+import type { AuthenticatedUser } from "@/lib/auth/roles";
 
 const SIDEBAR_ID = "stockwise-sidebar";
 
 interface DashboardShellProps {
+  user: AuthenticatedUser;
   children: React.ReactNode;
 }
 
-export function DashboardShell({ children }: DashboardShellProps) {
+export function DashboardShell({ user, children }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
@@ -48,12 +50,14 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
       <Sidebar
         id={SIDEBAR_ID}
+        userRole={user.role}
         isOpen={sidebarOpen}
         onClose={handleCloseSidebar}
       />
 
       <div className="flex flex-1 flex-col overflow-hidden">
         <Header
+          user={user}
           onMenuToggle={handleToggleSidebar}
           isSidebarOpen={sidebarOpen}
           sidebarId={SIDEBAR_ID}
