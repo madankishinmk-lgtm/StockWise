@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -119,60 +120,68 @@ export function IngredientsManager({
         title="Ingredients"
         description="Manage raw bakery ingredient master data, stock intake, stock adjustments, and reorder thresholds."
         action={
-          canManage ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={activeIngredients.length === 0}
-                onClick={() => {
-                  setFeedback(null);
-                  setStockModalState({
-                    open: true,
-                    kind: "intake",
-                    ingredientId: null,
-                  });
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] shadow-sm hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Stock Intake
-              </button>
-              <button
-                type="button"
-                disabled={activeIngredients.length === 0}
-                onClick={() => {
-                  setFeedback(null);
-                  setStockModalState({
-                    open: true,
-                    kind: "adjustment",
-                    ingredientId: null,
-                  });
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] shadow-sm hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Adjust Stock
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFeedback(null);
-                  setModalState({ open: true, mode: "create" });
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-amber-600)] px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-[var(--color-amber-700)]"
-              >
-                <svg
-                  className="h-4 w-4"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/ingredients/movements"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] shadow-sm hover:bg-[var(--color-surface-secondary)]"
+            >
+              Movement History
+            </Link>
+            {canManage && (
+              <>
+                <button
+                  type="button"
+                  disabled={activeIngredients.length === 0}
+                  onClick={() => {
+                    setFeedback(null);
+                    setStockModalState({
+                      open: true,
+                      kind: "intake",
+                      ingredientId: null,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] shadow-sm hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <path d="M10 4v12M4 10h12" strokeLinecap="round" />
-                </svg>
-                Add Ingredient
-              </button>
-            </div>
-          ) : undefined
+                  Stock Intake
+                </button>
+                <button
+                  type="button"
+                  disabled={activeIngredients.length === 0}
+                  onClick={() => {
+                    setFeedback(null);
+                    setStockModalState({
+                      open: true,
+                      kind: "adjustment",
+                      ingredientId: null,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] shadow-sm hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Adjust Stock
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFeedback(null);
+                    setModalState({ open: true, mode: "create" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-amber-600)] px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-[var(--color-amber-700)]"
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M10 4v12M4 10h12" strokeLinecap="round" />
+                  </svg>
+                  Add Ingredient
+                </button>
+              </>
+            )}
+          </div>
         }
       />
 
