@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { IngredientFormModal } from "@/components/ingredients/IngredientFormModal";
 import { IngredientStatusDialog } from "@/components/ingredients/IngredientStatusDialog";
+import { StockAdjustmentModal } from "@/components/ingredients/StockAdjustmentModal";
+import { StockIntakeModal } from "@/components/ingredients/StockIntakeModal";
 import { BASE_UNITS, BASE_UNIT_LABELS } from "@/lib/validations/ingredients";
 import { formatDate } from "@/lib/utils";
 import type { IngredientWithStock } from "@/services/ingredients";
@@ -59,10 +61,18 @@ export function IngredientsManager({
   const [statusDialogIngredient, setStatusDialogIngredient] =
     useState<IngredientWithStock | null>(null);
 
-  const activeCount = useMemo(
-    () => initialIngredients.filter((item) => item.is_active).length,
+  const [stockModalState, setStockModalState] = useState<
+    | { open: false }
+    | { open: true; kind: "intake"; ingredientId: string | null }
+    | { open: true; kind: "adjustment"; ingredientId: string | null }
+  >({ open: false });
+
+  const activeIngredients = useMemo(
+    () => initialIngredients.filter((item) => item.is_active),
     [initialIngredients]
   );
+
+  const activeCount = activeIngredients.length;
 
   const inactiveCount = initialIngredients.length - activeCount;
 
@@ -92,6 +102,7 @@ export function IngredientsManager({
   function handleMutationSuccess(message: string) {
     setModalState({ open: false });
     setStatusDialogIngredient(null);
+    setStockModalState({ open: false });
     setFeedback({ type: "success", message });
     router.refresh();
   }
@@ -106,29 +117,61 @@ export function IngredientsManager({
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Ingredients"
-        description="Manage raw bakery ingredient master data, canonical base units (g, ml, pcs), and low-stock thresholds."
+        description="Manage raw bakery ingredient master data, stock intake, stock adjustments, and reorder thresholds."
         action={
           canManage ? (
-            <button
-              type="button"
-              onClick={() => {
-                setFeedback(null);
-                setModalState({ open: true, mode: "create" });
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-amber-600)] px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-[var(--color-amber-700)]"
-            >
-              <svg
-                className="h-4 w-4"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={activeIngredients.length === 0}
+                onClick={() => {
+                  setFeedback(null);
+                  setStockModalState({
+                    open: true,
+                    kind: "intake",
+                    ingredientId: null,
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] shadow-sm hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <path d="M10 4v12M4 10h12" strokeLinecap="round" />
-              </svg>
-              Add Ingredient
-            </button>
+                Stock Intake
+              </button>
+              <button
+                type="button"
+                disabled={activeIngredients.length === 0}
+                onClick={() => {
+                  setFeedback(null);
+                  setStockModalState({
+                    open: true,
+                    kind: "adjustment",
+                    ingredientId: null,
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] shadow-sm hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Adjust Stock
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedback(null);
+                  setModalState({ open: true, mode: "create" });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-amber-600)] px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-[var(--color-amber-700)]"
+              >
+                <svg
+                  className="h-4 w-4"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="M10 4v12M4 10h12" strokeLinecap="round" />
+                </svg>
+                Add Ingredient
+              </button>
+            </div>
           ) : undefined
         }
       />
@@ -379,7 +422,39 @@ export function IngredientsManager({
                       </td>
                       {canManage && (
                         <td className="whitespace-nowrap py-3 pl-4 text-right">
-                          <div className="inline-flex items-center gap-2">
+                          <div className="inline-flex items-center gap-1.5">
+                            {item.is_active && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFeedback(null);
+                                    setStockModalState({
+                                      open: true,
+                                      kind: "intake",
+                                      ingredientId: item.id,
+                                    });
+                                  }}
+                                  className="rounded-md border border-[var(--color-amber-200)] bg-[var(--color-amber-50)] px-2.5 py-1 text-xs font-medium text-[var(--color-amber-800)] hover:bg-[var(--color-amber-100)]"
+                                >
+                                  Stock In
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFeedback(null);
+                                    setStockModalState({
+                                      open: true,
+                                      kind: "adjustment",
+                                      ingredientId: item.id,
+                                    });
+                                  }}
+                                  className="rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]"
+                                >
+                                  Adjust
+                                </button>
+                              </>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -480,7 +555,39 @@ export function IngredientsManager({
                   </dl>
 
                   {canManage && (
-                    <div className="mt-3 flex items-center gap-2 border-t border-[var(--color-border)] pt-3">
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] pt-3">
+                      {item.is_active && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFeedback(null);
+                              setStockModalState({
+                                open: true,
+                                kind: "intake",
+                                ingredientId: item.id,
+                              });
+                            }}
+                            className="flex-1 rounded-lg border border-[var(--color-amber-200)] bg-[var(--color-amber-50)] px-3 py-1.5 text-xs font-medium text-[var(--color-amber-800)] hover:bg-[var(--color-amber-100)]"
+                          >
+                            Stock In
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFeedback(null);
+                              setStockModalState({
+                                open: true,
+                                kind: "adjustment",
+                                ingredientId: item.id,
+                              });
+                            }}
+                            className="flex-1 rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]"
+                          >
+                            Adjust
+                          </button>
+                        </>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -542,6 +649,28 @@ export function IngredientsManager({
           onSuccess={handleMutationSuccess}
         />
       )}
+
+      {canManage && stockModalState.open && stockModalState.kind === "intake" && (
+        <StockIntakeModal
+          key={`stock-intake-${stockModalState.ingredientId ?? "any"}`}
+          activeIngredients={activeIngredients}
+          initialIngredientId={stockModalState.ingredientId}
+          onClose={() => setStockModalState({ open: false })}
+          onSuccess={handleMutationSuccess}
+        />
+      )}
+
+      {canManage &&
+        stockModalState.open &&
+        stockModalState.kind === "adjustment" && (
+          <StockAdjustmentModal
+            key={`stock-adjustment-${stockModalState.ingredientId ?? "any"}`}
+            activeIngredients={activeIngredients}
+            initialIngredientId={stockModalState.ingredientId}
+            onClose={() => setStockModalState({ open: false })}
+            onSuccess={handleMutationSuccess}
+          />
+        )}
     </div>
   );
 }

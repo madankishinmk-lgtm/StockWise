@@ -615,6 +615,16 @@ isOneToOne: false
                            },
 "is_active_user":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"record_ingredient_stock_adjustment":
+{ Args: { "p_direction": string,"p_idempotency_key": string,"p_ingredient_id": string,"p_notes"?: string | null,"p_quantity": number,"p_reason": string }; Returns: {
+              "ingredient_id": string,"moved_at": string,"movement_id": string,"movement_type": Database["public"]['Enums']["ingredient_movement_type"],"notes": string | null,"quantity_after": number,"quantity_before": number,"quantity_change": number,"unit_cost_snapshot": number,"value_after": number,"value_before": number,"value_change": number,"was_duplicate": boolean,"weighted_avg_unit_cost": number
+            }[]
+                           },
+"record_ingredient_stock_intake":
+{ Args: { "p_idempotency_key": string,"p_ingredient_id": string,"p_notes"?: string | null,"p_quantity": number,"p_supplier_name"?: string | null,"p_unit_cost": number }; Returns: {
+              "ingredient_id": string,"moved_at": string,"movement_id": string,"movement_type": Database["public"]['Enums']["ingredient_movement_type"],"notes": string | null,"quantity_after": number,"quantity_before": number,"quantity_change": number,"unit_cost_snapshot": number,"value_after": number,"value_before": number,"value_change": number,"was_duplicate": boolean,"weighted_avg_unit_cost": number
+            }[]
                            }
           }
           Enums: {
