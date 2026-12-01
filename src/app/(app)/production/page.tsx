@@ -1,15 +1,26 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PlaceholderBanner } from "@/components/ui/PlaceholderBanner";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UnavailableState } from "@/components/ui/UnavailableState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
+import { ProductionManager } from "@/components/production/ProductionManager";
 import { requireRouteAccess } from "@/lib/auth/server";
+import { DEFAULT_PRODUCTION_PAGE_SIZE } from "@/lib/validations/production";
+import {
+  listProducibleProducts,
+  listProductionHistory,
+} from "@/services/production";
 
 export const metadata: Metadata = { title: "Production" };
 
-async function ProductionContent() {
+interface ProductionPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+async function ProductionContent({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireRouteAccess("/production");
 
   if (!access.authorized) {
@@ -21,26 +32,39 @@ async function ProductionContent() {
     );
   }
 
+  const resolvedParams = await searchParamsPromise;
+
+  const [producibleResult, historyResult] = await Promise.all([
+    listProducibleProducts(),
+    listProductionHistory({ page: resolvedParams.page }),
+  ]);
+
+  const combinedError =
+    historyResult.error?.message ?? producibleResult.error?.message ?? null;
+
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="Production"
-        description="Record production batches to deduct raw ingredients and increase finished-product stock."
-      />
-      <PlaceholderBanner message="Server-side RBAC is active. Atomic production recording will be implemented in Phase 3." />
-      <UnavailableState
-        phaseLabel="Planned — Phase 3"
-        title="Production recording is not active yet"
-        description="This module will let authorized production staff record completed batches. Each batch will atomically deduct raw ingredients, increment finished-product stock, preserve production cost, and prevent negative inventory."
-      />
-    </div>
+    <ProductionManager
+      producibleProducts={producibleResult.data ?? []}
+      batches={historyResult.data?.batches ?? []}
+      pagination={
+        historyResult.data?.pagination ?? {
+          page: 1,
+          pageSize: DEFAULT_PRODUCTION_PAGE_SIZE,
+          totalCount: 0,
+          totalPages: 1,
+          hasPreviousPage: false,
+          hasNextPage: false,
+        }
+      }
+      initialError={combinedError}
+    />
   );
 }
 
-export default function ProductionPage() {
+export default function ProductionPage({ searchParams }: ProductionPageProps) {
   return (
     <Suspense fallback={<LoadingState />}>
-      <ProductionContent />
+      <ProductionContent searchParamsPromise={searchParams} />
     </Suspense>
   );
 }
