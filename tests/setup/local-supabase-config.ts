@@ -22,7 +22,7 @@ interface RawSupabaseStatus {
   SERVICE_ROLE_KEY?: unknown;
 }
 
-const ALLOWED_LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+const ALLOWED_LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
 export function assertLocalSupabaseUrl(rawUrl: string): URL {
   let parsed: URL;

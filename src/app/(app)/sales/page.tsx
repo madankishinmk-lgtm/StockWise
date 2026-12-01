@@ -1,15 +1,23 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PlaceholderBanner } from "@/components/ui/PlaceholderBanner";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UnavailableState } from "@/components/ui/UnavailableState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
+import { SalesManager } from "@/components/sales/SalesManager";
 import { requireRouteAccess } from "@/lib/auth/server";
+import { DEFAULT_SALES_PAGE_SIZE } from "@/lib/validations/sales";
+import { listSalesHistory, listSellableProducts } from "@/services/sales";
 
-export const metadata: Metadata = { title: "Sales" };
+export const metadata: Metadata = { title: "Sales / POS" };
 
-async function SalesContent() {
+interface SalesPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+async function SalesContent({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireRouteAccess("/sales");
 
   if (!access.authorized) {
@@ -18,26 +26,47 @@ async function SalesContent() {
     );
   }
 
+  const resolvedParams = await searchParamsPromise;
+  const initialTab =
+    resolvedParams.tab === "history" ||
+    (typeof resolvedParams.page === "string" && resolvedParams.page !== "1")
+      ? "history"
+      : "pos";
+
+  const [productsResult, historyResult] = await Promise.all([
+    listSellableProducts(),
+    listSalesHistory({ page: resolvedParams.page }),
+  ]);
+
+  const combinedError =
+    productsResult.error?.message ?? historyResult.error?.message ?? null;
+
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="Sales"
-        description="Record POS sales transactions and inspect authorized sales history."
-      />
-      <PlaceholderBanner message="Server-side RBAC is active. POS and sales transactions will be implemented in Phase 3. Sales deduct finished-product stock only — never raw ingredients." />
-      <UnavailableState
-        phaseLabel="Planned — Phase 3"
-        title="Sales / POS is not active yet"
-        description="This module will enable cashiers and owners to record sales transactions atomically, deduct finished-product inventory without allowing negative stock, and preserve historical prices and COGS per sale."
-      />
-    </div>
+    <SalesManager
+      products={productsResult.data ?? []}
+      sales={historyResult.data?.sales ?? []}
+      pagination={
+        historyResult.data?.pagination ?? {
+          page: 1,
+          pageSize: DEFAULT_SALES_PAGE_SIZE,
+          totalCount: 0,
+          totalPages: 1,
+          hasPreviousPage: false,
+          hasNextPage: false,
+        }
+      }
+      initialTab={initialTab}
+      initialError={combinedError}
+      currentUserName={access.user.fullName}
+      userRole={access.user.role}
+    />
   );
 }
 
-export default function SalesPage() {
+export default function SalesPage({ searchParams }: SalesPageProps) {
   return (
     <Suspense fallback={<LoadingState />}>
-      <SalesContent />
+      <SalesContent searchParamsPromise={searchParams} />
     </Suspense>
   );
 }
