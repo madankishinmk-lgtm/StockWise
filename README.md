@@ -2,8 +2,8 @@
 
 **StockWise** is a web-based inventory, production, and sales management system for a simulated single-location bakery, built incrementally for the Information Systems Agile Project Management with DevOps (ISAPMD) university final project.
 
-> **Current Status:** Phase 2A — Supabase Database Foundation & Hardening (Implemented; pending final review and owner-approved hosted migration push).
-> Not production-ready. Application authentication flows, live CRUD pages, and production/sales execution are deferred to Phase 2B+.
+> **Current Status:** Phase 2B — Authentication & Role-Based Access Control (Implemented; pending final review, manual browser check, and merge).
+> Not production-ready. Live inventory CRUD, production recording, sales/POS execution, and financial reporting are intentionally deferred to Phases 3 and 4.
 
 ---
 
@@ -15,10 +15,11 @@
 | Language | TypeScript 5 | Configured |
 | Styling | Tailwind CSS 4 | Configured |
 | Linting | ESLint 9 (`eslint-config-next`) | Configured |
-| Database | Supabase PostgreSQL (12-table schema, RLS, pgTAP tests) | Foundation Implemented (Phase 2A) |
-| Authentication | Supabase Auth | Planned (Phase 2B) |
+| Database | Supabase PostgreSQL (12-table schema, 5 migrations, RLS, 271 pgTAP tests) | Deployed & Hardened (Phase 2A) |
+| Authentication | Supabase Auth (`@supabase/ssr`, Next.js 16 `proxy.ts`, server-side RBAC) | Implemented (Phase 2B) |
+| Testing | Vitest (unit, mocked server-boundary, local Supabase integration) & pgTAP | Configured (Phase 2A/2B) |
 | Charts | Recharts | Planned (Phase 4) |
-| CI | GitHub Actions | Configured & Verified |
+| CI | GitHub Actions (`typegen`, `tsc`, `lint`, `test`, `build`) | Configured |
 | Hosting | Vercel | Planned (Phase 5) |
 
 ---
@@ -62,11 +63,17 @@ npx tsc --noEmit
 # Run ESLint
 npm run lint
 
+# Run unit and mocked authentication/RBAC tests (no Supabase credentials required)
+npm test
+
+# Run local Supabase Auth + RLS integration tests (requires local Docker stack)
+npm run test:integration
+
 # Run a production build
 npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser; the root route redirects to `/dashboard`.
+Open [http://localhost:3000](http://localhost:3000) in your browser; unauthenticated visitors are redirected to `/login`, and authenticated active staff are routed to `/dashboard`.
 
 ---
 
@@ -92,9 +99,10 @@ Each run executes on `ubuntu-latest` with **Node.js 22 LTS** and npm dependency 
 2. **Generate Next.js route types:** `npx next typegen`
 3. **Validate TypeScript types:** `npx tsc --noEmit`
 4. **Run ESLint:** `npm run lint`
-5. **Build production bundle:** `npm run build`
+5. **Run unit tests:** `npm test` *(Vitest deterministic unit & mocked server-boundary tests; no Supabase secrets required)*
+6. **Build production bundle:** `npm run build`
 
-Any failing step fails the workflow automatically. Future phases will extend this pipeline with Vitest unit tests, integration tests, Supabase database validation, security checks, and separate deployment workflows.
+Any failing step fails the workflow automatically. Local Docker-backed integration tests (`npm run test:integration`) and pgTAP suites (`npx supabase test db`) remain separate from standard CI until ephemeral local-container database CI is added in a future phase.
 
 ### Branching Strategy & Pull Request Process
 
@@ -131,6 +139,21 @@ StockWise uses a version-controlled Supabase PostgreSQL schema (`supabase/migrat
   - [Data Dictionary & Costing Rules](docs/database/DATA_DICTIONARY.md)
   - [Database Security Architecture](docs/database/DATABASE_SECURITY.md)
   - [Migration, Testing & Type Generation Guide](docs/database/MIGRATION_GUIDE.md)
+
+---
+
+## Authentication & RBAC (Phase 2B)
+
+StockWise implements cookie-based Supabase Auth (`@supabase/ssr`) and server-enforced RBAC across `owner`, `production_staff`, and `cashier`:
+
+- **Dedicated Auth Routes:** `/login` (email/password sign-in, no public registration) and `/access-unavailable` (safe fallback for missing/inactive profiles).
+- **Multi-Layer Enforcement:** Next.js 16 `src/proxy.ts` session refresh, `<Suspense>`-wrapped server authentication in `(app)/layout.tsx` (`cacheComponents: true` compatible), independent `requireRouteAccess(...)` guards on all 8 routes, `assertAllowedRoles(...)` for Server Actions/services, and Phase 2A PostgreSQL RLS.
+- **Role-Aware UI Shell:** Sidebar navigation filtered by role, Header displaying authenticated profile name/role/initials with functional Sign out, and role-scoped Dashboard placeholders without exposing financial metrics to unauthorized roles.
+- **Documentation:**
+  - [Authentication Architecture & Session Guide](docs/authentication/AUTHENTICATION_GUIDE.md)
+  - [Role-Based Access Matrix](docs/authentication/ROLE_ACCESS_MATRIX.md)
+  - [Initial Owner & Staff Provisioning Guide](docs/authentication/ACCOUNT_PROVISIONING.md)
+  - [Authentication & RBAC Test Plan](docs/authentication/AUTHENTICATION_TEST_PLAN.md)
 
 ---
 
@@ -205,9 +228,9 @@ StockWise/
 |---|---|---|
 | **Phase 1** | Project foundation, responsive UI shell, 8 routes, dashboard preview, documentation | Complete |
 | **CI Foundation** | GitHub Actions CI workflow (`typegen`, `tsc`, `lint`, `build`) | Complete |
-| **Phase 2A** | Supabase PostgreSQL 12-table schema, hardening, RLS, grants, 188 pgTAP assertions, seed, DB docs | Implemented & Hardened (Pending Hosted Push) |
-| **Phase 2B** | Supabase Auth, server-side RBAC, user/ingredient/product/recipe management | Pending |
-| **Phase 3** | Atomic production recording & sales/POS transactions | Pending |
+| **Phase 2A** | Supabase PostgreSQL 12-table schema, 5 migrations, hardening, RLS, grants, 271 pgTAP tests, DB docs | Complete |
+| **Phase 2B** | Supabase Auth (`@supabase/ssr`), Next.js 16 `proxy.ts`, server-side RBAC, `/login`, role-aware shell, Vitest suites, auth docs | Implemented (In Review) |
+| **Phase 3** | Master data CRUD, atomic production recording & sales/POS transactions | Pending |
 | **Phase 4** | Live dashboard metrics & Recharts financial/stock reports | Pending |
 | **Phase 5** | Automated testing, CI/CD refinements, deployment | Pending |
 

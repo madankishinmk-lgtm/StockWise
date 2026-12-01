@@ -1,23 +1,40 @@
-import { PlaceholderBanner } from "@/components/ui/PlaceholderBanner";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UnavailableState } from "@/components/ui/UnavailableState";
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
+import { IngredientsManager } from "@/components/ingredients/IngredientsManager";
+import { requireRouteAccess } from "@/lib/auth/server";
+import { listIngredients } from "@/services/ingredients";
 
 export const metadata: Metadata = { title: "Ingredients" };
 
+async function IngredientsContent() {
+  const access = await requireRouteAccess("/ingredients");
+
+  if (!access.authorized) {
+    return (
+      <AccessDeniedState
+        userRole={access.user.role}
+        resourceName="Ingredients"
+      />
+    );
+  }
+
+  const result = await listIngredients();
+
+  return (
+    <IngredientsManager
+      initialIngredients={result.data ?? []}
+      initialError={result.error?.message ?? null}
+      canManage={access.user.role === "owner"}
+    />
+  );
+}
+
 export default function IngredientsPage() {
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="Ingredients"
-        description="Manage raw ingredient inventory, reorder thresholds, and stock replenishment."
-      />
-      <PlaceholderBanner message="Ingredient CRUD and replenishment will be implemented in Phase 2 after database schema setup." />
-      <UnavailableState
-        phaseLabel="Planned — Phase 2"
-        title="Ingredient management is not active yet"
-        description="This module will allow authorized staff to manage raw ingredients, record stock replenishment, configure low-stock reorder thresholds, and view consumption history driven by production batches."
-      />
-    </div>
+    <Suspense fallback={<LoadingState />}>
+      <IngredientsContent />
+    </Suspense>
   );
 }

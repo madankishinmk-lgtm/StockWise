@@ -1,21 +1,29 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navigationGroups } from "@/lib/navigation";
+import { filterNavigationForRole, getRoleLabel } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { NavIcon } from "@/components/ui/NavIcon";
+import type { UserRole } from "@/types";
 
 interface SidebarProps {
   id: string;
+  userRole: UserRole;
   isOpen: boolean;
   onClose: (restoreFocus?: boolean) => void;
 }
 
-export function Sidebar({ id, isOpen, onClose }: SidebarProps) {
+export function Sidebar({ id, userRole, isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const authorizedGroups = useMemo(
+    () => filterNavigationForRole(navigationGroups, userRole),
+    [userRole]
+  );
 
   // Close mobile drawer on Escape and move focus into the drawer when opened
   useEffect(() => {
@@ -100,10 +108,10 @@ export function Sidebar({ id, isOpen, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {/* Navigation groups */}
+        {/* Navigation groups filtered to authenticated role */}
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Sidebar">
           <div className="space-y-5">
-            {navigationGroups.map((group) => (
+            {authorizedGroups.map((group) => (
               <div key={group.label}>
                 <p className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
                   {group.label}
@@ -155,10 +163,10 @@ export function Sidebar({ id, isOpen, onClose }: SidebarProps) {
         <div className="border-t border-[var(--color-border)] p-4">
           <div className="rounded-lg bg-[var(--color-amber-50)] p-3">
             <p className="text-xs font-medium text-[var(--color-amber-800)]">
-              Phase 1 — UI Shell
+              {getRoleLabel(userRole)}
             </p>
             <p className="mt-0.5 text-[10px] text-[var(--color-amber-700)]">
-              Database not connected. Demo preview only.
+              Authenticated workspace &middot; RBAC active
             </p>
           </div>
         </div>
