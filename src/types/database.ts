@@ -501,6 +501,11 @@ isOneToOne: false
                 }
           }
           Functions: {
+            "confirm_production":
+{ Args: { "p_batch_count": number,"p_idempotency_key": string,"p_notes"?: string | null,"p_product_id": string }; Returns: {
+              "batch_id": string,"notes": string | null,"produced_at": string,"produced_by": string,"product_id": string,"quantity_produced": number,"reference_code": string,"was_duplicate": boolean
+            }[]
+                           },
             "get_active_user_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            },
