@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"recipe_items": {
                   Row: {
-                    "created_at": string,"id": string,"ingredient_id": string,"product_id": string,"quantity_required": number,"updated_at": string
+                    "batch_output_quantity": number,"created_at": string,"id": string,"ingredient_id": string,"is_active": boolean,"product_id": string,"quantity_required": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"ingredient_id": string,"product_id": string,"quantity_required": number,"updated_at"?: string
+                    "batch_output_quantity"?: number,"created_at"?: string,"id"?: string,"ingredient_id": string,"is_active"?: boolean,"product_id": string,"quantity_required": number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"ingredient_id"?: string,"product_id"?: string,"quantity_required"?: number,"updated_at"?: string
+                    "batch_output_quantity"?: number,"created_at"?: string,"id"?: string,"ingredient_id"?: string,"is_active"?: boolean,"product_id"?: string,"quantity_required"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -624,6 +624,16 @@ isOneToOne: false
 "record_ingredient_stock_intake":
 { Args: { "p_idempotency_key": string,"p_ingredient_id": string,"p_notes"?: string | null,"p_quantity": number,"p_supplier_name"?: string | null,"p_unit_cost": number }; Returns: {
               "ingredient_id": string,"moved_at": string,"movement_id": string,"movement_type": Database["public"]['Enums']["ingredient_movement_type"],"notes": string | null,"quantity_after": number,"quantity_before": number,"quantity_change": number,"unit_cost_snapshot": number,"value_after": number,"value_before": number,"value_change": number,"was_duplicate": boolean,"weighted_avg_unit_cost": number
+            }[]
+                           },
+"save_product_recipe":
+{ Args: { "p_batch_output_quantity": number,"p_items": Json,"p_mode"?: string,"p_product_id": string }; Returns: {
+              "batch_output_quantity": number,"ingredient_count": number,"is_active": boolean,"product_id": string,"updated_at": string
+            }[]
+                           },
+"set_product_recipe_active_status":
+{ Args: { "p_is_active": boolean,"p_product_id": string }; Returns: {
+              "ingredient_count": number,"is_active": boolean,"product_id": string,"updated_at": string
             }[]
                            }
           }

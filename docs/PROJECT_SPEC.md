@@ -1,6 +1,6 @@
 # StockWise — Project Specification
 
-**Version:** 1.6 (Phase 3D — Product Management)
+**Version:** 1.7 (Phase 3E — Recipe Management)
 **Course:** Information Systems Agile Project Management with DevOps (ISAPMD)
 **Type:** University Final Project — Simulated Single-Location Bakery System (Currency: Indonesian Rupiah / IDR)
 
@@ -143,8 +143,9 @@ Before implementing authentication and database features in Phase 2, the followi
 | **Phase 3A** | Ingredient Management master data CRUD (`/ingredients`): live listing joined with operational stock quantities (`v_ingredient_stock_quantities`), search by name/code, status & base-unit filtering, Owner create/edit/soft-deactivate/reactivate with server-side validation and RLS enforcement, Production Staff read-only view, Cashier access denial, unit & server-boundary tests, and ingredient documentation (`docs/ingredients/`). |
 | **Phase 3B** | Atomic Stock Intake and Stock Adjustment for raw ingredients: Migration 6 (`record_ingredient_stock_intake`, `record_ingredient_stock_adjustment`, partial unique idempotency index), exact PostgreSQL `NUMERIC` weighted-average costing and zero-stock residual absorption, Owner-only UI modals integrated into `/ingredients`, server-side validation and RBAC, pgTAP + Vitest test suites, and technical documentation. |
 | **Phase 3C** | Read-only Ingredient Movement History (`/ingredients/movements`): operational ledger projection via `v_ingredient_movements_operational` (financial columns excluded), server-side search by ingredient name/code, ingredient/type/date-range filters, bounded pagination with stable sorting (`moved_at DESC, id DESC`), Owner & Production Staff access with Cashier denial, unit/server-boundary tests, and documentation (`docs/ingredients/INGREDIENT_MOVEMENT_HISTORY.md`). |
-| **Phase 3D (Current)** | Product Management catalog CRUD (`/products`): live product listing joined with operational finished-stock quantities (`v_product_stock_quantities`), IDR selling prices, search by name/code, status filtering, Owner create/edit/soft-deactivate/reactivate with server-side validation and RLS enforcement, Production Staff & Cashier read-only views (Cashier limited to active products by RLS), unit/server-boundary tests, and documentation (`docs/products/PRODUCT_MANAGEMENT.md`). |
-| **Phase 3E+** | Recipe CRUD, Atomic Production batch recording, atomic Sales / POS transactions, concurrency & duplicate-submission safeguards. |
+| **Phase 3D** | Product Management catalog CRUD (`/products`): live product listing joined with operational finished-stock quantities (`v_product_stock_quantities`), IDR selling prices, search by name/code, status filtering, Owner create/edit/soft-deactivate/reactivate with server-side validation and RLS enforcement, Production Staff & Cashier read-only views (Cashier limited to active products by RLS), unit/server-boundary tests, and documentation (`docs/products/PRODUCT_MANAGEMENT.md`). |
+| **Phase 3E (Current)** | Recipe Management (`/recipes`): Migration 7 (`20261130000007_recipe_batch_output_status_and_rpcs.sql`) adding `batch_output_quantity`, `is_active`, and Owner-only atomic RPCs (`save_product_recipe`, `set_product_recipe_active_status`); recipe catalog with search, status filter, detail modal, dynamic ingredient create/edit modal, and soft deactivation/reactivation; Owner full CRUD, Production Staff read-only view, Cashier access denial; pgTAP + Vitest test suites; and documentation (`docs/recipes/RECIPE_MANAGEMENT.md`). |
+| **Phase 3F+** | Atomic Production batch recording, atomic Sales / POS transactions, concurrency & duplicate-submission safeguards. |
 | **Phase 4** | Live Dashboard metrics, Recharts financial & inventory reports (Revenue, COGS, Estimated Gross Profit), low-stock monitoring refinements. |
 | **Phase 5** | Automated test coverage, security hardening, accessibility review, and Vercel deployment preparation. |
 
@@ -152,7 +153,7 @@ Before implementing authentication and database features in Phase 2, the followi
 
 ## 9. Current Implementation Status
 
-### Completed (Phase 1, CI Foundation, Phase 2A, Phase 2B, Phase 3A, Phase 3B, Phase 3C & Phase 3D)
+### Completed (Phase 1, CI Foundation, Phase 2A, Phase 2B, Phase 3A, Phase 3B, Phase 3C, Phase 3D & Phase 3E)
 - Next.js 16 (App Router) initialized with TypeScript, Tailwind CSS 4, ESLint, and `src/` directory.
 - Maintainable directory structure covering routes, layout components, reusable UI components, types, and future-ready scaffolding for Supabase clients, auth/RBAC guards, service contracts, validation helpers, and tests.
 - Responsive SaaS dashboard shell (`DashboardShell`, `Sidebar`, `Header`) with warm off-white surface palette, dark charcoal text, amber accents, keyboard focus indicators, and skip-to-content link.
@@ -165,9 +166,10 @@ Before implementing authentication and database features in Phase 2, the followi
 - Phase 3B Stock Intake & Stock Adjustment implemented: Migration 6 (`20261130000006_ingredient_stock_intake_and_adjustment_rpcs.sql`) adding atomic Owner-only `SECURITY DEFINER` RPCs (`record_ingredient_stock_intake`, `record_ingredient_stock_adjustment`) with row-level `FOR UPDATE` locking, idempotency protection, PostgreSQL `NUMERIC` weighted-average costing, non-negative stock enforcement, and zero-stock residual absorption; integrated Owner-only Stock Intake and Stock Adjustment modals on `/ingredients`; pgTAP database test suite (`04_stock_intake_and_adjustment.test.sql`); and Vitest unit/server-boundary tests.
 - Phase 3C Ingredient Movement History implemented on `/ingredients/movements`: read-only operational audit ledger backed by `public.v_ingredient_movements_operational` (no financial columns), server-side search by ingredient name/code, ingredient/movement-type/date-range filters, bounded pagination with stable sorting (`moved_at DESC, id DESC`), Owner & Production Staff access with Cashier denial, and Vitest unit/server-boundary tests.
 - Phase 3D Product Management CRUD implemented on `/products`: server-gated listing (`listProducts`) joining `public.products` with operational `v_product_stock_quantities`, IDR selling prices, search by name/code, status filtering, Owner create/update/soft-deactivate/reactivate via Server Actions (`src/app/actions/products.ts`) and `src/services/products.ts`, Production Staff and Cashier read-only views (Cashier limited to active products by RLS), accessible modals and confirmation dialogs, and Vitest unit/server-boundary tests.
+- Phase 3E Recipe Management implemented on `/recipes`: Migration 7 (`20261130000007_recipe_batch_output_status_and_rpcs.sql`) adding `batch_output_quantity`, `is_active`, and atomic Owner-only RPCs (`save_product_recipe`, `set_product_recipe_active_status`); recipe catalog, detail modal, dynamic create/edit modal, and soft deactivation/reactivation; Production Staff read-only access and Cashier denial; pgTAP Suite 5 (`05_recipe_management.test.sql`); and Vitest unit/server-boundary tests.
 
-### Intentionally Not Implemented Yet (Phase 3E+)
-- Recipes and Staff Management CRUD UI/operations.
+### Intentionally Not Implemented Yet (Phase 3F+)
+- Staff Management CRUD UI/operations.
 - Atomic production batch recording (`confirm_production`) and sales/POS transactions (`complete_sale`).
 - Live dashboard metrics and Recharts financial visualizations.
 - Password recovery, MFA, social login, or public registration.

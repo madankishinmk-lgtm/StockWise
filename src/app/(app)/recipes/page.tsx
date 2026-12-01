@@ -1,11 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PlaceholderBanner } from "@/components/ui/PlaceholderBanner";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UnavailableState } from "@/components/ui/UnavailableState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
+import { RecipesManager } from "@/components/recipes/RecipesManager";
 import { requireRouteAccess } from "@/lib/auth/server";
+import { listRecipes } from "@/services/recipes";
 
 export const metadata: Metadata = { title: "Recipes" };
 
@@ -18,19 +17,16 @@ async function RecipesContent() {
     );
   }
 
+  const result = await listRecipes();
+
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="Recipes"
-        description="Define per-unit raw ingredient formulas for each finished bakery product."
-      />
-      <PlaceholderBanner message="Server-side RBAC is active. Recipe management will be implemented in the next operational phase." />
-      <UnavailableState
-        phaseLabel="Planned — Next Phase"
-        title="Recipe management is not active yet"
-        description="This module will link each bakery product to its required per-unit raw ingredient quantities so production batches can atomically deduct raw ingredients."
-      />
-    </div>
+    <RecipesManager
+      initialRecipes={result.data?.recipes ?? []}
+      products={result.data?.products ?? []}
+      ingredients={result.data?.ingredients ?? []}
+      initialError={result.error?.message ?? null}
+      canManage={access.user.role === "owner"}
+    />
   );
 }
 

@@ -16,9 +16,11 @@ StockWise uses **Vitest** for TypeScript application testing and **pgTAP** (`sup
   - `movements-service.test.ts` — Mocked server-boundary tests for `listIngredientMovements` covering Owner/Production Staff authorization, Cashier denial, operational-only projection, search short-circuiting, stable sorting (`moved_at DESC, id DESC`), bounded `.range()`, and fail-closed error handling.
   - `products-validation.test.ts` — Pure unit tests for product code, name, optional description, strictly positive IDR selling price (`> 0`), integer min stock threshold, and UUID validation.
   - `products-service-and-actions.test.ts` — Mocked server-boundary tests for `listProducts`, `createProduct`, `updateProduct`, `setProductActiveStatus`, and product Server Actions (covering Owner CRUD vs Production Staff & Cashier read-only RBAC, duplicate code `23505`, soft deactivation/reactivation, and `/products` revalidation).
+  - `recipes-validation.test.ts` — Pure unit tests for recipe batch output quantity, empty recipe rejection, duplicate ingredient rejection, positive finite decimal quantities, and UUID validation.
+  - `recipes-service-and-actions.test.ts` — Mocked server-boundary tests for `listRecipes`, `saveProductRecipe`, `setRecipeActiveStatus`, and recipe Server Actions (covering Owner CRUD, Production Staff read-only, Cashier denial, duplicate recipe `23505`, inactive ingredient `22023`, and `/recipes` revalidation).
 - `tests/integration/` — Local Docker Supabase integration tests executed manually via `npm run test:integration` (strictly limited to `127.0.0.1` / `localhost`).
   - `supabase-auth-rbac.integration.test.ts` — End-to-end Supabase Auth + PostgreSQL RLS + `get_owner_sales()` verification using ephemeral fictional `*@stockwise.local.test` accounts cleaned up after each run.
-- `supabase/tests/` — PostgreSQL pgTAP regression suites executed via `npx supabase test db` (295 TAP assertions across 4 suites, including `04_stock_intake_and_adjustment.test.sql`).
+- `supabase/tests/` — PostgreSQL pgTAP regression suites executed via `npx supabase test db` (317 TAP assertions across 5 suites, including `05_recipe_management.test.sql`).
 
 ## Commands
 
