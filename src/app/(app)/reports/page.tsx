@@ -1,46 +1,112 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PlaceholderBanner } from "@/components/ui/PlaceholderBanner";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { UnavailableState } from "@/components/ui/UnavailableState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
+import { ReportsWorkspace } from "@/components/reports/ReportsWorkspace";
 import { requireRouteAccess } from "@/lib/auth/server";
+import {
+  getJakartaTodayIsoDate,
+  resolveReportDateRange,
+} from "@/lib/reports/dates";
+import {
+  getIngredientMovementSummary,
+  getInventorySummary,
+  getProductSales,
+  getProductionConsumption,
+  getProductionSummary,
+  getProductionTrend,
+  getSalesSummary,
+  getSalesTrend,
+} from "@/services/reports";
 
-export const metadata: Metadata = { title: "Reports" };
+export const metadata: Metadata = {
+  title: "Reports",
+};
 
-async function ReportsContent() {
+interface ReportsPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+async function ReportsContent({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireRouteAccess("/reports");
 
   if (!access.authorized) {
     return (
       <AccessDeniedState
         userRole={access.user.role}
-        resourceName="Financial & Stock Reports"
+        resourceName="Financial & Operational Reports"
       />
     );
   }
 
+  const resolvedParams = await searchParamsPromise;
+  const todayIso = getJakartaTodayIsoDate();
+  const { range, paramError } = resolveReportDateRange(
+    resolvedParams.from,
+    resolvedParams.to,
+    todayIso
+  );
+
+  // Execute all 8 Owner-only reporting services in parallel on the server.
+  // Each result carries its own error boundary so one failing section never
+  // blocks the rest of the workspace.
+  const [
+    salesSummaryRes,
+    salesTrendRes,
+    productSalesRes,
+    inventorySummaryRes,
+    ingredientMovementsRes,
+    productionSummaryRes,
+    productionTrendRes,
+    productionConsumptionRes,
+  ] = await Promise.all([
+    getSalesSummary(range),
+    getSalesTrend({ ...range, granularity: "day" }),
+    getProductSales(range),
+    getInventorySummary(),
+    getIngredientMovementSummary(range),
+    getProductionSummary(range),
+    getProductionTrend({ ...range, granularity: "day" }),
+    getProductionConsumption(range),
+  ]);
+
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="Reports"
-        description="Revenue, recorded COGS, estimated gross profit, and stock movement summaries."
-      />
-      <PlaceholderBanner message="Server-side RBAC is active (Owner / Administrator only). Financial reporting with Recharts will be implemented in Phase 4." />
-      <UnavailableState
-        phaseLabel="Planned — Phase 4"
-        title="Financial & stock reports are not active yet"
-        description="This owner-only module will present revenue, recorded COGS, estimated gross profit (revenue minus recorded COGS, excluding operating expenses), and full stock movement history."
-      />
-    </div>
+    <ReportsWorkspace
+      dateRange={range}
+      todayIso={todayIso}
+      paramError={paramError}
+      initialSalesGranularity="day"
+      initialProductionGranularity="day"
+      salesSummary={salesSummaryRes.data}
+      salesSummaryError={salesSummaryRes.error?.message ?? null}
+      salesTrend={salesTrendRes.data ?? []}
+      salesTrendError={salesTrendRes.error?.message ?? null}
+      productSales={productSalesRes.data ?? []}
+      productSalesError={productSalesRes.error?.message ?? null}
+      inventorySummary={inventorySummaryRes.data}
+      inventorySummaryError={inventorySummaryRes.error?.message ?? null}
+      ingredientMovements={ingredientMovementsRes.data ?? []}
+      ingredientMovementsError={ingredientMovementsRes.error?.message ?? null}
+      productionSummary={productionSummaryRes.data}
+      productionSummaryError={productionSummaryRes.error?.message ?? null}
+      productionTrend={productionTrendRes.data ?? []}
+      productionTrendError={productionTrendRes.error?.message ?? null}
+      productionConsumption={productionConsumptionRes.data ?? []}
+      productionConsumptionError={
+        productionConsumptionRes.error?.message ?? null
+      }
+    />
   );
 }
 
-export default function ReportsPage() {
+export default function ReportsPage({ searchParams }: ReportsPageProps) {
   return (
     <Suspense fallback={<LoadingState />}>
-      <ReportsContent />
+      <ReportsContent searchParamsPromise={searchParams} />
     </Suspense>
   );
 }
