@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run tests/unit",
-    "test:integration": "vitest run tests/integration"
+    "test:integration": "vitest run tests/integration",
+    "seed:local-users": "node scripts/seed-local-users.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

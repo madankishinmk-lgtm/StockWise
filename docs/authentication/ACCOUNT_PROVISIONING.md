@@ -8,9 +8,29 @@ All staff accounts — starting with the first **Owner / Administrator** account
 
 ---
 
-## 1. Local Development Provisioning (Local Supabase Studio — Port `55323`)
+## 1. Local Development Provisioning (Local Supabase Stack — Ports `55321`–`55323`)
 
-Use this procedure to create fictional local test accounts on your local Docker Supabase stack (`127.0.0.1:55321`–`55323`).
+Use one of the two procedures below to provision fictional local test accounts on your local Docker Supabase stack (`127.0.0.1:55321`–`55323`).
+
+> **Persistence Note:** Use `npx supabase migration up --local` for routine local migrations so your local `auth.users` and `public.profiles` remain intact. If an intentional `npx supabase db reset` is approved and executed, all local auth accounts are wiped — re-run `npm run seed:local-users` to restore them.
+
+### Option A (Recommended): Automated Idempotent Local Bootstrap (`npm run seed:local-users`)
+
+1. Copy `.env.local.users.example` to `.env.local.users` (`.env.local.users` is gitignored via `.env*` — **never** commit it):
+   ```powershell
+   Copy-Item .env.local.users.example .env.local.users
+   ```
+2. Edit `.env.local.users` and replace the placeholder local passwords (and optionally emails/names) for the three local dev roles (`owner`, `cashier`, `production_staff`).
+3. Confirm your local Supabase stack is running (`npx supabase status`), then run:
+   ```powershell
+   npm run seed:local-users
+   ```
+4. **Safety Guarantees:**
+   - Strictly refuses any non-loopback/hosted Supabase URL (`127.0.0.1`, `localhost`, or `::1` only).
+   - Idempotent: reuses existing Auth users by email, never creates duplicates, never deletes users, and never modifies unrelated profiles.
+   - Never prints passwords, service-role keys, or tokens.
+
+### Option B (Manual): Local Supabase Studio (Port `55323`)
 
 ### Step 1: Confirm Local Stack Is Running
 ```powershell

@@ -55,13 +55,22 @@ npx supabase migration new add_example_change
 
 ### Apply Migrations Locally (Non-Destructive vs. Full Reset)
 
+> **CRITICAL LOCAL DATA SAFETY RULE:**
+> - Always use `npx supabase migration up --local` for routine local migration verification. It applies pending migrations incrementally and **preserves** `auth.users`, `public.profiles`, and local transactional data.
+> - `npx supabase db reset` is **DESTRUCTIVE**: it wipes and recreates the entire local PostgreSQL database, permanently destroying all manually provisioned `auth.users`, `public.profiles`, and local test records (and `supabase/seed.sql` intentionally seeds zero auth accounts).
+> - **Never** run `npx supabase db reset` automatically (including by AI agents or scripts) during routine feature verification without explicit user approval. Reserve it strictly for intentional clean-slate testing or ephemeral CI.
+> - Whenever an intentional `npx supabase db reset` is approved and executed, immediately restore local dev accounts with `npm run seed:local-users` (see `docs/authentication/ACCOUNT_PROVISIONING.md`).
+
 ```bash
-# PREFERRED: Apply pending local migrations non-destructively (preserves existing local data)
+# PREFERRED (non-destructive): Apply pending local migrations while preserving auth.users, profiles, and data
 npx supabase migration up --local
 
-# DESTRUCTIVE (local only): Wipe and recreate local DB, apply all migrations in order,
-# and load supabase/seed.sql (fictional local master data only)
+# DESTRUCTIVE (local only — explicit approval required): Wipe and recreate local DB,
+# apply all migrations in order, and load supabase/seed.sql (master data only; 0 auth users)
 npx supabase db reset
+
+# Restore local dev auth accounts after an approved full reset
+npm run seed:local-users
 ```
 
 ### Run Automated pgTAP Database Tests

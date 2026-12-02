@@ -501,7 +501,17 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "get_active_user_role":
+            "complete_sale":
+{ Args: { "p_idempotency_key": string,"p_items": Json,"p_notes"?: string | null }; Returns: {
+              "notes": string | null,"reference_code": string,"sale_id": string,"sold_at": string,"sold_by": string,"total_revenue": number,"was_duplicate": boolean
+            }[]
+                           },
+"confirm_production":
+{ Args: { "p_batch_count": number,"p_idempotency_key": string,"p_notes"?: string | null,"p_product_id": string }; Returns: {
+              "batch_id": string,"notes": string | null,"produced_at": string,"produced_by": string,"product_id": string,"quantity_produced": number,"reference_code": string,"was_duplicate": boolean
+            }[]
+                           },
+"get_active_user_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            },
 "get_owner_ingredient_movements":
@@ -605,6 +615,46 @@ isOneToOne: false
 "get_owner_sales":
 { Args: Record<PropertyKey, never>; Returns: {
               "estimated_gross_profit": number,"id": string,"idempotency_key": string,"notes": string,"reference_code": string,"sold_at": string,"sold_by": string,"total_cogs": number,"total_revenue": number
+            }[]
+                           },
+"get_report_ingredient_movements_summary":
+{ Args: { "p_end_date": string,"p_start_date": string }; Returns: {
+              "event_count": number,"movement_type": Database["public"]['Enums']["ingredient_movement_type"],"total_abs_value": number,"total_value_change": number
+            }[]
+                           },
+"get_report_inventory_summary":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active_ingredient_count": number,"active_product_count": number,"critical_ingredient_count": number,"critical_product_count": number,"ingredient_inventory_valuation": number,"ingredient_stock_items": Json,"low_stock_ingredient_count": number,"low_stock_product_count": number,"product_inventory_valuation": number,"product_stock_items": Json,"total_inventory_valuation": number,"total_product_units_on_hand": number
+            }[]
+                           },
+"get_report_product_sales":
+{ Args: { "p_end_date": string,"p_start_date": string }; Returns: {
+              "cogs": number,"estimated_gross_margin_pct": number,"estimated_gross_profit": number,"is_active": boolean,"product_code": string,"product_id": string,"product_name": string,"quantity_sold": number,"revenue": number,"transaction_count": number
+            }[]
+                           },
+"get_report_production_consumption":
+{ Args: { "p_end_date": string,"p_start_date": string }; Returns: {
+              "base_unit": Database["public"]['Enums']["base_unit"],"ingredient_code": string,"ingredient_id": string,"ingredient_name": string,"is_active": boolean,"production_batch_count": number,"total_consumed_quantity": number,"total_cost": number
+            }[]
+                           },
+"get_report_production_summary":
+{ Args: { "p_end_date": string,"p_start_date": string }; Returns: {
+              "average_unit_cost": number,"product_breakdown": Json,"total_batches": number,"total_production_cost": number,"total_units_produced": number
+            }[]
+                           },
+"get_report_production_trend":
+{ Args: { "p_end_date": string,"p_granularity"?: string,"p_start_date": string }; Returns: {
+              "batch_count": number,"bucket_date": string,"production_cost": number,"units_produced": number
+            }[]
+                           },
+"get_report_sales_summary":
+{ Args: { "p_end_date": string,"p_start_date": string }; Returns: {
+              "average_transaction_value": number,"completed_transactions": number,"estimated_gross_margin_pct": number,"estimated_gross_profit": number,"total_cogs": number,"total_revenue": number,"units_sold": number
+            }[]
+                           },
+"get_report_sales_trend":
+{ Args: { "p_end_date": string,"p_granularity"?: string,"p_start_date": string }; Returns: {
+              "bucket_date": string,"cogs": number,"estimated_gross_profit": number,"revenue": number,"transaction_count": number
             }[]
                            },
 "has_active_role":
